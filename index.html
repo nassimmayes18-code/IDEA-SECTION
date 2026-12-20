@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12345a"><title>IDEA SECTION V4.4</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>IDEA SECTION <span class="pill">VERSION 4.4</span></h1><p>Prédimensionnement de sections et estimation des armatures — hors ligne</p></header>
+<nav class="no-print">
+<button class="active" data-tab="steel">Aciers HA</button><button data-tab="column">Poteaux</button>
+<button data-tab="beam">Poutres</button><button data-tab="history">Historique</button><button data-tab="settings">Paramètres</button>
+</nav>
+<main>
+<section id="steel" class="panel active"><div class="card"><h2>Calcul des aciers HA</h2><div class="grid">
+<div><label>Diamètre (mm)</label><select id="diam"><option>8</option><option>9</option><option>10</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>22</option><option>25</option><option>28</option><option>30</option><option>32</option></select></div>
+<div><label>Nombre de barres</label><input id="bars" type="number" value="4" min="1"></div><div><label>Longueur unitaire (m)</label><input id="length" type="number" value="6" step=".01"></div><div><label>Nombre d'éléments</label><input id="elements" type="number" value="1" min="1"></div></div>
+<button class="action" onclick="calcSteel()">Calculer</button><button class="action" onclick="saveCurrent('Aciers HA')">Enregistrer</button><button class="action" onclick="printPDF()">Exporter le calcul en PDF</button><div id="steelResult" class="result"></div></div>
+<div class="card"><h2>Table des masses linéiques</h2><div id="steelTable"></div><p class="small">Masse théorique approchée : d² / 162 kg/m.</p></div></section>
+
+<section id="column" class="panel"><div class="card"><h2>Poteau — recherche indicative d'une section</h2>
+<p class="small">Saisir les efforts de calcul extraits du logiciel de structure, dans une même combinaison ELU.</p>
+<div class="grid">
+    <div>
+<label>Combinaison de calcul</label>
+<select id="ccomb">
+<option value="ELU" selected>ELU</option>
+<option value="ELS">ELS</option>
+<option value="SISMIQUE">Sismique</option>
+</select>
+</div>
+<div><label>Zone sismique RPA 2024</label><select id="czone"><option value="I">Zone I</option><option value="II">Zone II</option><option value="III" selected>Zone III</option><option value="IV">Zone IV</option><option value="V">Zone V</option><option value="VI">Zone VI</option></select></div>
+<div><label>Longueur libre du poteau lcl (m)</label><input id="clc" type="number" value="3" step=".1"></div>
+<div><label>Effort normal NEd (kN, compression +)</label><input id="cn" type="number" value="800"></div>
+<div><label>Moment Mx,Ed (kN·m)</label><input id="cmx" type="number" value="20"></div>
+<div><label>Moment My,Ed (kN·m)</label><input id="cmy" type="number" value="15"></div>
+<div><label>Longueur de flambement L0 (m)</label><input id="cl0" type="number" value="3" step=".1"></div>
+<div><label>Section minimale b (cm)</label><input id="cminb" type="number" value="25"></div>
+<div><label>Section minimale h (cm)</label><input id="cminh" type="number" value="25"></div>
+<div><label>Pas d'augmentation des dimensions (cm)</label><input id="cstep" type="number" value="5"></div>
+<div><label>Taux d'acier indicatif (%)</label><input id="crho" type="number" value="1" step=".1"></div>
+</div>
+<button class="action" onclick="calcColumn()">Rechercher une section</button><button class="action" onclick="saveCurrent('Poteau')">Enregistrer</button><button class="action" onclick="printPDF()">Exporter le calcul en PDF</button>
+<div id="columnResult" class="result"></div>
+<div class="warning">Recherche de prédimensionnement uniquement : la sélection proposée utilise une vérification simplifiée de contraintes élastiques et une réserve indicative. Elle ne constitue pas une vérification complète de l'interaction N-M biaxiale, du flambement, du second ordre, du confinement, des zones sismiques ni des dispositions CBA/RPA. Faire valider la section par un ingénieur avec le règlement et les combinaisons applicables.</div>
+</div></section>
+
+<section id="beam" class="panel"><div class="card"><h2>Poutre — recherche indicative d'une section</h2>
+<p class="small">Saisir les sollicitations de calcul extraites du logiciel, pour la combinaison et la section considérées.</p>
+<div class="grid">
+    <div>
+<label>Combinaison de calcul</label>
+<select id="bcomb">
+<option value="ELU" selected>ELU</option>
+<option value="ELS">ELS</option>
+<option value="SISMIQUE">Sismique</option>
+</select>
+</div>
+<div><label>Zone sismique RPA 2024</label><select id="bzone"><option value="I">Zone I</option><option value="II">Zone II</option><option value="III" selected>Zone III</option><option value="IV">Zone IV</option><option value="V">Zone V</option><option value="VI">Zone VI</option></select></div>
+<div><label>Ouvrage contreventé par voiles ? (hauteur poutre minimale 20 cm autorisée)</label><select id="bwall"><option value="no" selected>Non</option><option value="yes">Oui</option></select></div>
+<div>
+<label>Moment positif M+ (kN·m)</label>
+<input id="bm" type="number" value="120">
+</div>
+
+<div>
+<label>Moment négatif M- (kN·m)</label>
+<input id="bmneg" type="number" value="80">
+</div>
+<div><label>Effort tranchant VEd (kN)</label><input id="bv" type="number" value="80"></div>
+<div><label>Portée L (m)</label><input id="bl" type="number" value="5"></div>
+<div><label>Largeur minimale b (cm)</label><input id="bmin" type="number" value="20"></div>
+<div><label>Hauteur minimale h (cm)</label><input id="bhmin" type="number" value="35"></div>
+<div><label>Pas d'augmentation des dimensions (cm)</label><input id="bstep" type="number" value="5"></div>
+<div><label>Enrobage + cadres (cm)</label><input id="cover" type="number" value="4"></div>
+<div><label>Contrainte de cisaillement cible indicative (MPa)</label><input id="btauc" type="number" value="1.5" step=".1"></div>
+</div>
+<button class="action" onclick="calcBeam()">Rechercher une section</button><button class="action" onclick="saveCurrent('Poutre')">Enregistrer</button><button class="action" onclick="printPDF()">Exporter le calcul en PDF</button>
+<div id="beamResult" class="result"></div>
+<div class="warning">Dimensionnement indicatif en flexion simple positive et estimation des étriers. Il ne traite pas automatiquement les moments négatifs, la torsion, l'interaction avec NEd, les ancrages, la flèche, la fissuration, les dispositions sismiques ni toutes les vérifications réglementaires. Vérifier les enveloppes MEd/VEd et les combinaisons du modèle.</div>
+</div></section>
+
+<section id="history" class="panel"><div class="card"><h2>Projets et historique local</h2><div class="grid"><div><label>Nom du projet</label><input id="projectName" placeholder="Ex. Bâtiment R+3"></div><div><label>Nom du calcul</label><input id="calcName" placeholder="Ex. Poteau P1"></div></div>
+<button class="action" onclick="saveCurrent()">Enregistrer le dernier calcul</button><button class="action" onclick="printPDF()">PDF du dernier calcul</button><button class="action" onclick="exportJSON()">Exporter sauvegarde</button><button class="action" onclick="$('importFile').click()">Importer</button><input id="importFile" type="file" accept=".json" hidden onchange="importJSON(event)"><div id="historyList"></div><p class="small">Stockage local sur cet appareil et dans ce navigateur.</p></div></section>
+
+<section id="settings" class="panel"><div class="card"><h2>Paramètres matériaux</h2><div class="grid">
+<div><label>fc28 (MPa)</label><input id="fc" type="number" value="25"></div><div><label>fe (MPa)</label><input id="fe" type="number" value="400"></div>
+<div><label>γ béton</label><input id="gb" type="number" value="1.5" step=".05"></div><div><label>γ acier</label><input id="gs" type="number" value="1.15" step=".05"></div></div>
+<button class="action" onclick="saveSettings()">Enregistrer paramètres</button><div id="settingsMsg" class="result">Valeurs à vérifier selon les textes applicables au projet.</div></div>
+<div class="card"><h2>PDF</h2><p>Le PDF comprend maintenant la fiche du calcul actif : données saisies, paramètres matériaux, résultats, date et avertissement technique.</p><button class="action" onclick="printPDF()">Imprimer / Enregistrer en PDF</button></div>
+<div class="card"><h2>Données</h2><button class="danger" onclick="clearAll()">Effacer tout l'historique local</button></div></section>
+</main>
+<section id="report"></section>
+<footer>IDEA SECTION V4.4 — outil de prédimensionnement. Les résultats doivent être vérifiés par l'ingénieur responsable.</footer>
+<script src="script.js"></script></body></html>

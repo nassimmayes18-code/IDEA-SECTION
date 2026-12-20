@@ -37,6 +37,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html style.css script.js www/
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/⁹
 
       - name: Prepare app icon
         run: |

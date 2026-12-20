@@ -1,4 +1,5 @@
 
+
 name: Build IDEA SECTION APK
 
 on:
@@ -15,41 +16,51 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Recuperer le projet
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Installer Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Installer Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Installer les dependances
+      - name: Install dependencies
         run: npm install
 
-      - name: Preparer les fichiers web
+      - name: Prepare web files
         run: |
           mkdir -p www
           cp index.html style.css script.js www/
 
-      - name: Creer le projet Android
+      - name: Prepare app icon
+        run: |
+          mkdir -p assets
+          cp icon-512.png assets/logo.png
+
+      - name: Add Android
         run: npx cap add android
 
-      - name: Synchroniser Capacitor
+      - name: Generate Android icons
+        run: |
+          npm install --no-save @capacitor/assets
+          npx capacitor-assets generate --android --iconBackgroundColor '#12345a' --splashBackgroundColor '#12345a'
+
+      - name: Sync Android
         run: npx cap sync android
 
-      - name: Construire APK
+      - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Publier APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: IDEA-SECTION-APK

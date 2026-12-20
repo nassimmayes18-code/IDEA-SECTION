@@ -722,19 +722,151 @@ function saveSettings(){
  fmt(s.fe/s.gs,2)+
  ' MPa.';
 }
+
 function printPDF(){
- if(!lastCalc){alert('Effectuez ou rouvrez un calcul avant de créer le PDF.');return}
- let date=new Date(lastCalc.date||Date.now()).toLocaleString('fr-FR'),project=$('projectName').value.trim()||'Projet sans nom',name=$('calcName').value.trim()||lastCalc.type;
- let params=Object.entries(lastCalc.values||{}).map(([k,val])=>k+' : '+val).join('\n');
- let settings=lastCalc.settings||cfg();
- $('report').innerHTML='';
- let head=document.createElement('div');head.className='report-head';head.innerHTML='<h1>IDEA SECTION — FICHE DE CALCUL</h1><div>Version 4.3 · Document de prédimensionnement</div>';
- let meta=document.createElement('div');meta.className='report-block';meta.textContent=`Projet : ${project}\nCalcul : ${name}\nType : ${lastCalc.type}\nDate : ${date}`;
- let p=document.createElement('div');p.className='report-block';p.innerHTML='<h2>Données saisies</h2>';let pv=document.createElement('div');pv.textContent=params;p.append(pv);
- let mat=document.createElement('div');mat.className='report-block';mat.innerHTML='<h2>Paramètres matériaux</h2>';let mv=document.createElement('div');mv.textContent=`fc28 = ${settings.fc} MPa\nfe = ${settings.fe} MPa\nγ béton = ${settings.gb}\nγ acier = ${settings.gs}\nfyd indicatif = ${(settings.fe/settings.gs).toFixed(2)} MPa`;mat.append(mv);
- let res=document.createElement('div');res.className='report-block';res.innerHTML='<h2>Résultats du calcul</h2>';let rv=document.createElement('div');rv.textContent=lastCalc.result;res.append(rv);
- let warn=document.createElement('div');warn.className='report-block';warn.innerHTML='<h2>Réserve technique</h2>';let w=document.createElement('div');w.textContent='Résultat de prédimensionnement et d’aide au calcul. Ne constitue pas une note de calcul réglementaire certifiée. Les hypothèses, combinaisons, stabilité, dispositions constructives et textes applicables doivent être vérifiés par l’ingénieur responsable.';warn.append(w);
- $('report').append(head,meta,p,mat,res,warn);window.print();
+
+ if(!lastCalc){
+  alert('Effectuez ou rouvrez un calcul avant de créer le PDF.');
+  return;
+ }
+
+ if(!window.jspdf || !window.jspdf.jsPDF){
+  alert('La bibliothèque PDF est introuvable. Vérifiez son chargement.');
+  return;
+ }
+
+ const { jsPDF } = window.jspdf;
+ const doc = new jsPDF({
+  orientation:'portrait',
+  unit:'mm',
+  format:'a4'
+ });
+
+ const projectEl=$('projectName');
+ const calcEl=$('calcName');
+
+ const project=projectEl?.value.trim() || 'Projet sans nom';
+ const name=calcEl?.value.trim() || lastCalc.type;
+ const date=new Date(lastCalc.date || Date.now()).toLocaleString('fr-FR');
+
+ const settings=lastCalc.settings || cfg();
+ const params=lastCalc.values || {};
+
+ const pageWidth=210;
+ const margin=15;
+ const contentWidth=pageWidth-margin*2;
+ let y=20;
+
+ function checkPage(height=10){
+  if(y+height>280){
+   doc.addPage();
+   y=20;
+  }
+ }
+
+ function addTitle(text){
+  checkPage(12);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(13);
+  doc.text(text,margin,y);
+  y+=8;
+ }
+
+ function addText(text){
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(10);
+
+  const lines=doc.splitTextToSize(
+   String(text ?? ''),
+   contentWidth
+  );
+
+  lines.forEach(line=>{
+   checkPage(6);
+   doc.text(line,margin,y);
+   y+=5;
+  });
+
+  y+=3;
+ }
+
+ // En-tête
+ doc.setFillColor(18,52,90);
+ doc.rect(0,0,pageWidth,35,'F');
+
+ doc.setTextColor(255,255,255);
+ doc.setFont('helvetica','bold');
+ doc.setFontSize(19);
+ doc.text('IDEA SECTION',margin,16);
+
+ doc.setFont('helvetica','normal');
+ doc.setFontSize(11);
+ doc.text('FICHE DE CALCUL - VERSION 4.3',margin,25);
+
+ doc.setTextColor(30,40,50);
+ y=45;
+
+ // Informations générales
+ addTitle('1. INFORMATIONS GENERALES');
+ addText('Projet : '+project);
+ addText('Calcul : '+name);
+ addText('Type : '+lastCalc.type);
+ addText('Date : '+date);
+
+ // Données saisies
+ addTitle('2. DONNEES SAISIES');
+
+ Object.entries(params).forEach(([key,value])=>{
+  addText(key+' : '+value);
+ });
+
+ // Matériaux
+ addTitle('3. PARAMETRES MATERIAUX');
+
+ addText('fc28 = '+settings.fc+' MPa');
+ addText('fe = '+settings.fe+' MPa');
+ addText('Gamma beton = '+settings.gb);
+ addText('Gamma acier = '+settings.gs);
+ addText(
+  'fyd indicatif = '+
+  (settings.fe/settings.gs).toFixed(2)+' MPa'
+ );
+
+ // Résultats
+ addTitle('4. RESULTATS DU CALCUL');
+ addText(lastCalc.result || 'Aucun resultat disponible');
+
+ // Réserve technique
+ addTitle('5. RESERVE TECHNIQUE');
+
+ addText(
+  'Resultat de predimensionnement et d aide au calcul. '+
+  'Ne constitue pas une note de calcul reglementaire certifiee. '+
+  'Les hypotheses, combinaisons, stabilite, dispositions '+
+  'constructives et textes applicables doivent etre verifies '+
+  'par l ingenieur responsable.'
+ );
+
+ // Pied de page
+ const totalPages=doc.internal.getNumberOfPages();
+
+ for(let i=1;i<=totalPages;i++){
+  doc.setPage(i);
+  doc.setFontSize(8);
+  doc.setTextColor(120,120,120);
+  doc.text(
+   'IDEA SECTION - Page '+i+'/'+totalPages,
+   pageWidth/2,
+   290,
+   {align:'center'}
+  );
+ }
+
+ const filename='IDEA_SECTION_'+
+  project.replace(/[^a-z0-9]/gi,'_')+
+  '.pdf';
+
+ doc.save(filename);
 }
 function exportJSON(){let data={app:'IDEA SECTION',version:'4.3',settings:cfg(),records:recs()},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='idea_section_sauvegarde.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.records))throw 0;localStorage.setItem(KEY,JSON.stringify(d.records));if(d.settings)localStorage.setItem(SET,JSON.stringify(d.settings));loadSettings();render();alert('Sauvegarde importée.')}catch(_){alert('Fichier JSON invalide.')}};r.readAsText(f);e.target.value=''}

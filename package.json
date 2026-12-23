@@ -5,7 +5,7 @@
   "private": true,
   "description": "Application de prédimensionnement en génie civil",
   "scripts": {
-    "build": "esbuild script.js --bundle --format=esm --outfile=www/script.bundle.js"
+  "build": "esbuild pdf-native.js --bundle --format=iife --outfile=www/pdf-native.bundle.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

@@ -723,7 +723,7 @@ function saveSettings(){
  ' MPa.';
 }
 
-function printPDF(){
+async function printPDF(){
 
  if(!lastCalc){
   alert('Effectuez ou rouvrez un calcul avant de créer le PDF.');
@@ -866,7 +866,10 @@ function printPDF(){
   project.replace(/[^a-z0-9]/gi,'_')+
   '.pdf';
 
- doc.save(filename);
+if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+  await window.savePdfNative(doc, filename);
+} else {
+  doc.save(filename);
 }
 function exportJSON(){let data={app:'IDEA SECTION',version:'4.3',settings:cfg(),records:recs()},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='idea_section_sauvegarde.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.records))throw 0;localStorage.setItem(KEY,JSON.stringify(d.records));if(d.settings)localStorage.setItem(SET,JSON.stringify(d.settings));loadSettings();render();alert('Sauvegarde importée.')}catch(_){alert('Fichier JSON invalide.')}};r.readAsText(f);e.target.value=''}

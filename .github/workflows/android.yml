@@ -34,10 +34,13 @@ jobs:
         run: npm install
 
       - name: Prepare web files
-        run: |
-          mkdir -p www
-          cp index.html style.css script.js www/
-          cp node_modules/jspdf/dist/jspdf.umd.min.js www/
+  run: |
+    mkdir -p www
+    cp index.html style.css script.js www/
+    cp node_modules/jspdf/dist/jspdf.umd.min.js www/
+
+- name: Build native PDF module
+  run: npm run build
 
       - name: Prepare app icon
         run: |

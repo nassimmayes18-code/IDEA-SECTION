@@ -40,7 +40,13 @@ jobs:
 
       - name: Build native PDF module
         run: npm run build
-
+      - name: Verify PDF module
+        run: |
+          echo "Verification du fichier PDF"
+          ls -lh www/
+          test -s www/pdf-native.bundle.js
+          grep -q "savePdfNative" www/pdf-native.bundle.js
+          echo "Module PDF present"
       - name: Prepare app icon
         run: |
           mkdir -p assets

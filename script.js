@@ -684,11 +684,53 @@ function saveCurrent(type){
  localStorage.setItem(KEY,JSON.stringify(a));render();alert('Calcul enregistré localement.');
 }
 function render(){
-let a=recs(),box=$('historyList');
-if(!box)return;
-box.innerHTML='';
-{box.textContent='Aucun calcul enregistré.';return}
- a.forEach(r=>{let d=document.createElement('div');d.className='history-item';let t=document.createElement('strong');t.textContent=r.name;let m=document.createElement('p');m.className='small';m.textContent=r.project+' · '+new Date(r.date).toLocaleString('fr-FR')+' · '+r.type;let z=document.createElement('pre');z.style.whiteSpace='pre-wrap';z.textContent=r.result;let o=document.createElement('button');o.textContent='Rouvrir / modifier';o.onclick=()=>load(r.id);let p=document.createElement('button');p.className='action';p.textContent='PDF';p.onclick=()=>{load(r.id);printPDF()};let x=document.createElement('button');x.className='danger';x.textContent='Supprimer';x.onclick=()=>{if(confirm('Supprimer ce calcul ?')){localStorage.setItem(KEY,JSON.stringify(recs().filter(q=>q.id!==r.id)));render()}};d.append(t,m,z,o,p,x);box.append(d)});
+ let a=recs(),box=$('historyList');
+ if(!box)return;
+
+ box.innerHTML='';
+
+ if(a.length===0){
+  box.textContent='Aucun calcul enregistré.';
+  return;
+ }
+
+ a.forEach(r=>{
+  let d=document.createElement('div');
+  d.className='history-item';
+
+  let t=document.createElement('strong');
+  t.textContent=r.name;
+
+  let m=document.createElement('p');
+  m.className='small';
+  m.textContent=r.project+' · '+new Date(r.date).toLocaleString('fr-FR')+' · '+r.type;
+
+  let z=document.createElement('pre');
+  z.style.whiteSpace='pre-wrap';
+  z.textContent=r.result;
+
+  let o=document.createElement('button');
+  o.textContent='Rouvrir / modifier';
+  o.onclick=()=>load(r.id);
+
+  let p=document.createElement('button');
+  p.className='action';
+  p.textContent='PDF';
+  p.onclick=()=>{load(r.id);printPDF()};
+
+  let x=document.createElement('button');
+  x.className='danger';
+  x.textContent='Supprimer';
+  x.onclick=()=>{
+   if(confirm('Supprimer ce calcul ?')){
+    localStorage.setItem(KEY,JSON.stringify(recs().filter(q=>q.id!==r.id)));
+    render();
+   }
+  };
+
+  d.append(t,m,z,o,p,x);
+  box.append(d);
+ });
 }
 function load(id){let r=recs().find(q=>q.id===id);if(!r)return;Object.entries(r.values||{}).forEach(([k,val])=>{if($(k))$(k).value=val});if(r.settings)localStorage.setItem(SET,JSON.stringify(r.settings));loadSettings();$('projectName').value=r.project;$('calcName').value=r.name;tab(r.type==='Poteau'?'column':r.type==='Poutre'?'beam':'steel');if(r.type==='Poteau')calcColumn();else if(r.type==='Poutre')calcBeam();else calcSteel()}
 
@@ -867,9 +909,14 @@ async function printPDF(){
   '.pdf';
 
 if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-  await window.savePdfNative(doc, filename);
+  if(typeof window.savePdfNative==='function'){
+   await window.savePdfNative(doc,filename);
+  }else{
+   alert('Module PDF natif indisponible.');
+  }
 } else {
   doc.save(filename);
+}
 }
 function exportJSON(){let data={app:'IDEA SECTION',version:'4.3',settings:cfg(),records:recs()},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='idea_section_sauvegarde.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.records))throw 0;localStorage.setItem(KEY,JSON.stringify(d.records));if(d.settings)localStorage.setItem(SET,JSON.stringify(d.settings));loadSettings();render();alert('Sauvegarde importée.')}catch(_){alert('Fichier JSON invalide.')}};r.readAsText(f);e.target.value=''}

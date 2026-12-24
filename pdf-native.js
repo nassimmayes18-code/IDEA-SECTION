@@ -1,25 +1,21 @@
 
-import { Filesystem, Directory } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
+import { registerPlugin } from '@capacitor/core';
+
+const DownloadPdf = registerPlugin('DownloadPdf');
 
 window.savePdfNative = async function(doc, filename) {
   try {
     const pdfBase64 = doc.output('datauristring').split(',')[1];
 
-    const result = await Filesystem.writeFile({
-      path: filename,
-      data: pdfBase64,
-      directory: Directory.Cache
+    const result = await DownloadPdf.save({
+      filename: filename,
+      data: pdfBase64
     });
 
-    await Share.share({
-      title: 'IDEA SECTION - Fiche de calcul',
-      url: result.uri,
-      dialogTitle: 'Enregistrer ou partager le PDF'
-    });
+    alert('PDF enregistré dans Téléchargements : ' + result.filename);
 
   } catch (error) {
     console.error('Erreur export PDF:', error);
-    alert('Impossible de créer le PDF : ' + error.message);
+    alert('Impossible d’enregistrer le PDF : ' + error.message);
   }
 };
